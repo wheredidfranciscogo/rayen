@@ -6,17 +6,15 @@
  * is why the time is fixed rather than chosen per phone.
  */
 
-import { createRequire } from 'node:module';
-
-import type * as WebPush from 'web-push';
+import { sendNotification, setVapidDetails } from 'web-push';
 
 import { sendDue } from './_lib/send.js';
 import { upstash } from './_lib/store.js';
 
-// web-push is an older CommonJS package, and Node's ES-module loader will not give it a
-// default import (the deploy crashed on exactly that). Loading it the CommonJS way works.
-const webpush = createRequire(import.meta.url)('web-push') as typeof WebPush;
-
+// web-push 4 is an ES-module package with named exports and no default one. A default
+// import crashed the first deploy, and loading it through createRequire hid it from
+// Vercel's bundler, which then shipped the function without it. Plain named imports are
+// the one form that is both correct and traceable.
 export async function GET(request: Request): Promise<Response> {
   const secret = process.env.CRON_SECRET;
   if (!secret || request.headers.get('authorization') !== `Bearer ${secret}`) {
@@ -29,14 +27,14 @@ export async function GET(request: Request): Promise<Response> {
 
   // A web address rather than an email: the push services only need a way to reach the
   // sender, and the maintainer's address is nobody's business.
-  webpush.setVapidDetails('https://rayen-garden.vercel.app', publicKey, privateKey);
+  setVapidDetails('https://rayen-garden.vercel.app', publicKey, privateKey);
 
   const report = await sendDue(
     upstash(),
     (subscription, message) =>
       // A reminder that cannot be delivered within half a day is worth dropping: the next
       // morning's one says the same thing.
-      webpush.sendNotification(subscription, JSON.stringify(message), { TTL: 12 * 60 * 60 }).then(() => undefined),
+      sendNotification(subscription, JSON.stringify(message), { TTL: 12 * 60 * 60 }).then(() => undefined),
     new Date(),
   );
 
