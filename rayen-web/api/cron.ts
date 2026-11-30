@@ -6,10 +6,16 @@
  * is why the time is fixed rather than chosen per phone.
  */
 
-import webpush from 'web-push';
+import { createRequire } from 'node:module';
+
+import type * as WebPush from 'web-push';
 
 import { sendDue } from './_lib/send.js';
 import { upstash } from './_lib/store.js';
+
+// web-push is an older CommonJS package, and Node's ES-module loader will not give it a
+// default import (the deploy crashed on exactly that). Loading it the CommonJS way works.
+const webpush = createRequire(import.meta.url)('web-push') as typeof WebPush;
 
 export async function GET(request: Request): Promise<Response> {
   const secret = process.env.CRON_SECRET;
