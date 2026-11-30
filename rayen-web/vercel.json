@@ -7,6 +7,7 @@
     { "source": "/guides", "destination": "/guides/index.html" },
     { "source": "/guides/:slug", "destination": "/guides/:slug.html" }
   ],
+  "crons": [{ "path": "/api/cron", "schedule": "0 7 * * *" }],
   "headers": [
     {
       "source": "/(.*)",

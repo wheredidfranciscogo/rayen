@@ -9,7 +9,7 @@ contradicts PLAN.md or TASKS.md, this file wins and the other one gets fixed.
 ---
 
 ## D13 — Juniper is a web app. The native app is retired.
-**Date:** 2026-11-08 · **Status:** Decided (reverses D1, demotes D7)
+**Date:** 2026-11-08 · **Status:** Decided (reverses D1, demotes D7). **The "no reminders" bet below is partly superseded by D15 (2026-11-30).**
 
 **The call.** Juniper is a web app: Vite, React, plain CSS, served from a URL. The Expo
 app is no longer built. `juniper-app/` stays in the repository, frozen, because its pure
@@ -105,6 +105,49 @@ The grid's entire purpose is a colour, and the colour was the one thing nothing 
   step. That duplication is the price of the above and is marked in both files.
 - **Anything that must visibly change should be checked on a screen before it is called
   done.** Nothing in the test suite was capable of catching this.
+
+---
+
+## D15 — Reminders come back, as an opt-in push with a tiny server.
+**Date:** 2026-11-30 · **Status:** Built, not yet deployed (partly reverses D13's "no reminders" bet and the "no server" half of D2)
+
+**Context.** The bet in D13 was that the deck would be its own reminder. After about three
+weeks of real use the owner's verdict: the app works well and the one thing missing is being
+told a plant is thirsty. The bet was tested and the answer is that a nudge is wanted.
+
+**What is and is not possible.** Web Push works on iOS since 16.4, but only for an app added
+to the home screen, only after a tap, and only as a push sent by a server. Local scheduled
+notifications (Chrome's Notification Triggers) never shipped beyond an experiment and do not
+exist on iOS. So a server is the price, and D13 said so.
+
+**Decision.** Opt-in only. A "remind me" switch at the foot of the Backup sheet subscribes the
+phone and sends the server three things: the push address, the timezone, and one date per
+plant (the day it is next due). **No names, photographs, species or history.** A Vercel cron
+runs once a day at 07:00 UTC (18:00 in Melbourne in summer), counts the plants due today or
+earlier in each phone's own timezone, and sends "N plants would like a drink" only when N > 0.
+Redis (Upstash) holds the records. The app re-sends its dates after every change so the
+server never believes a watered plant is still due.
+
+**Why this shape.**
+- The server cannot know more than it needs to, so there is little to leak. The shape is
+  enforced on the way in (`api/_lib/remind.ts`), not trusted from the app.
+- One daily job because Vercel's free plan runs a cron once a day. Everyone's reminder leaves
+  at the same instant; the app shows what that is on the local clock. If this ever needs
+  "6pm wherever you are", it needs an hourly cron, which is a paid plan, or a different host.
+- The server posts to whatever address it is given, so addresses are limited to the real push
+  services (Google, Mozilla, Apple, Microsoft). An open door there would be a proxy.
+
+**Consequences and caveats.**
+- **The privacy promise changes.** "Nothing is sent anywhere" is no longer true for someone who
+  turns reminders on. /privacy, /about and the guides must say so before this ships. Public
+  wording is the owner's to approve.
+- **The copy is held to D12's rule:** it says water is wanted, never how late, never scolds, and
+  repeats the same words however overdue a plant is (`remind.test.ts` enforces it).
+- Without a home-screen install an iPhone sees only "add Rayen to your home screen first".
+- Notifications for a garden watered on another device are not a thing: a garden lives on one
+  device, so does its reminder.
+- Setup is not code: it needs the Upstash store, three secrets (`VAPID_PUBLIC_KEY`,
+  `VAPID_PRIVATE_KEY`, `CRON_SECRET`) on the Vercel project, and a deploy. See TASKS.md.
 
 ---
 

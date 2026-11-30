@@ -23,6 +23,7 @@ import './styles/buttons.css';
 import './styles/shell.css';
 
 import type { Plant } from './data/types';
+import { ReminderSync } from './lib/ReminderSync';
 import { StoreProvider, useStore } from './lib/store';
 import { byThirst, dryness, drynessLabel } from './lib/dryness';
 import { daysSinceWatered } from './lib/watering';
@@ -38,6 +39,7 @@ import { IconPlus } from './components/icons';
 export default function App() {
   return (
     <StoreProvider>
+      <ReminderSync />
       <Garden />
     </StoreProvider>
   );

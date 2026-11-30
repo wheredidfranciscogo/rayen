@@ -64,12 +64,14 @@ Do not work the old queue. Work this one.
       app draws under the status bar; the header now sits 44px lower in standalone on iOS
       only. Confirmed on the phone.
 
-- [ ] **Publish the marketing site.** Built and verified locally on 2026-11-13, not pushed:
-      it is public writing in Francisco's name and needs his read first. Pages: `/about`,
-      `/guides` and three guides, `/privacy`. The story guide does not mention how the app was
-      built (with Claude Code); that is his call.
-- [ ] **Study who ranks for "plant care app" and "plant tracker"** (step 2 of the
-      `keyword-research` skill) and record the gap in `status/SEO-SURVEY.md`.
+- [x] **Publish the marketing site.** Live since 2026-11-13: `/about`, `/guides`, `/privacy` and the guides.
+- [x] **Study who ranks for "plant care app" and "plant tracker".** Done 2026-11-16, in `status/SEO-SURVEY.md`.
+- [~] **Reminders (D15).** Code is written and tested, not deployed, and the privacy copy is not
+      yet changed. Remaining, in order: (1) add Upstash Redis to the Vercel project from its Storage
+      tab; (2) set `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `CRON_SECRET` on the project; (3)
+      Francisco approves the privacy/About/guide wording that says reminders are opt-in and what the
+      server holds; (4) commit, push, deploy; (5) on the phone: open the installed app, Rayen name,
+      "remind me", then trigger the cron once by hand and confirm a notification arrives.
 - [ ] **Press "Request indexing"** for `/about` and the guides in Search Console, then check
       the queries with gum every few weeks. Index state on 2026-11-14: discovered, not crawled.
 - [ ] **Post the Product Hunt and AlternativeTo listings** (drafts exist; screenshots in

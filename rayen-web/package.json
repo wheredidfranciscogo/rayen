@@ -5,25 +5,29 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && tsc --noEmit -p api && vite build",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p api",
     "test": "vitest run",
     "test:watch": "vitest",
     "check:site": "node scripts/check-site.mjs"
   },
   "dependencies": {
+    "@upstash/redis": "^1.41.1",
     "gsap": "^3.15.1",
     "react": "19.1.0",
-    "react-dom": "19.1.0"
+    "react-dom": "19.1.0",
+    "web-push": "^4.0.0"
   },
   "devDependencies": {
     "@testing-library/dom": "10.4.0",
     "@testing-library/jest-dom": "6.6.3",
     "@testing-library/react": "16.1.0",
     "@testing-library/user-event": "14.5.2",
+    "@types/node": "^26.6.11",
     "@types/react": "19.1.0",
     "@types/react-dom": "19.1.0",
+    "@types/web-push": "^3.6.4",
     "@vitejs/plugin-react": "4.3.4",
     "jsdom": "25.0.1",
     "typescript": "5.9.2",

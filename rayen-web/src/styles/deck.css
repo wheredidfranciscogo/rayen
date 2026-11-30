@@ -1083,6 +1083,16 @@ select.field__in { appearance: none; }
   color: #f2c8c2;
 }
 
+/* Reminders sit under the backup actions, set apart by a hairline. */
+.reminders {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 4px;
+  padding-top: 16px;
+  border-top: 1px solid var(--faint);
+}
+
 /*
  * The picker is driven by the button above it. Hidden, but not display:none and not
  * removed from the layout in a way that stops a click() reaching it.

@@ -54,11 +54,22 @@ function boot(version = 'v1') {
   };
 
   const handlers = new Map<string, Handler>();
+  const shown: Array<Record<string, unknown>> = [];
+  const opened: string[] = [];
+  const open: Array<{ focus: () => Promise<void> }> = [];
   const self = {
     location: { origin: ORIGIN },
     addEventListener: (type: string, handler: Handler) => void handlers.set(type, handler),
     skipWaiting: async () => undefined,
-    clients: { claim: async () => undefined },
+    registration: {
+      showNotification: async (title: string, options: Record<string, unknown>) =>
+        void shown.push({ title, ...options }),
+    },
+    clients: {
+      claim: async () => undefined,
+      matchAll: async () => open,
+      openWindow: async (path: string) => void opened.push(path),
+    },
   };
   class FakeRequest {
     url: string;
@@ -88,7 +99,28 @@ function boot(version = 'v1') {
     return answer ? (await (answer as Promise<Response>)).text() : null;
   };
 
-  return { stores, network, lifecycle, ask };
+  /** A push arrives; resolves once the worker has finished with it. */
+  const push = async (payload: unknown) => {
+    let work: Promise<unknown> = Promise.resolve();
+    handlers.get('push')!({
+      data: payload === undefined ? null : { json: () => payload },
+      waitUntil: (w: Promise<unknown>) => void (work = w),
+    } as unknown as FakeEvent);
+    await work;
+  };
+
+  const click = async () => {
+    let work: Promise<unknown> = Promise.resolve();
+    let closed = false;
+    handlers.get('notificationclick')!({
+      notification: { close: () => void (closed = true) },
+      waitUntil: (w: Promise<unknown>) => void (work = w),
+    } as unknown as FakeEvent);
+    await work;
+    return closed;
+  };
+
+  return { stores, network, lifecycle, ask, push, click, shown, opened, open };
 }
 
 describe('the service worker', () => {
@@ -158,6 +190,51 @@ describe('the service worker', () => {
     await next.lifecycle('activate');
 
     expect([...next.stores.keys()].sort()).toEqual(['rayen-fonts', 'rayen-shell-v2']);
+  });
+});
+
+describe('reminders in the service worker', () => {
+  it('shows what the server said, replacing yesterday’s instead of stacking', async () => {
+    const worker = boot();
+    await worker.push({ title: 'Rayen', body: '2 plants would like a drink.' });
+
+    expect(worker.shown).toEqual([
+      {
+        title: 'Rayen',
+        body: '2 plants would like a drink.',
+        icon: '/icon-192.png',
+        tag: 'rayen-thirsty',
+      },
+    ]);
+  });
+
+  it('still shows something when the push has no readable message', async () => {
+    // iOS withdraws permission from a site that receives a push and shows nothing.
+    const worker = boot();
+    await worker.push(undefined);
+    await worker.push(null);
+
+    expect(worker.shown).toHaveLength(2);
+    expect(worker.shown[0]).toMatchObject({ title: 'Rayen', body: 'A plant would like a drink.' });
+  });
+
+  it('opens Rayen from the notification, reusing a window that is already open', async () => {
+    const worker = boot();
+    expect(await worker.click()).toBe(true);
+    expect(worker.opened).toEqual(['/']);
+
+    let focused = false;
+    worker.open.push({ focus: async () => void (focused = true) });
+    await worker.click();
+    expect(focused).toBe(true);
+    expect(worker.opened).toEqual(['/']);
+  });
+
+  it('never caches or answers the reminder endpoints itself', async () => {
+    const worker = boot();
+    await worker.lifecycle('install');
+    expect(await worker.ask('/api/remind')).toBeNull();
+    expect(worker.network.asked).toEqual([]);
   });
 });
 

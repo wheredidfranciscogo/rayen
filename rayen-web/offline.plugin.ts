@@ -76,12 +76,47 @@ self.addEventListener('fetch', (event) => {
     return;
   }
   if (url.origin !== self.location.origin) return;
+  // The reminder endpoints are never cached: an old public key or a stale answer is worse
+  // than none.
+  if (url.pathname.startsWith('/api/')) return;
 
   if (request.mode === 'navigate') {
     event.respondWith(fetch(request).catch(() => cachedPage(url.pathname)));
     return;
   }
   event.respondWith(cacheFirst(SHELL, request, false));
+});
+
+// Reminders. A push is always answered with a notification: iOS withdraws a site's
+// permission if a push arrives and nothing is shown. The message is only a count from the
+// server, which holds no plant names, so there is nothing here to personalise.
+self.addEventListener('push', (event) => {
+  let data = {};
+  try {
+    data = (event.data && event.data.json()) || {};
+  } catch (error) {
+    data = {};
+  }
+  event.waitUntil(
+    self.registration.showNotification(data.title || 'Rayen', {
+      body: data.body || 'A plant would like a drink.',
+      icon: '/icon-192.png',
+      // One reminder at a time: a new one replaces yesterday's instead of stacking.
+      tag: 'rayen-thirsty',
+    }),
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windows) => {
+      for (const client of windows) {
+        if ('focus' in client) return client.focus();
+      }
+      return self.clients.openWindow('/');
+    }),
+  );
 });
 
 function cachedPage(pathname) {

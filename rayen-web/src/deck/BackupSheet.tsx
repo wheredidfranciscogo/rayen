@@ -25,6 +25,7 @@ import {
 } from '../lib/backup';
 import { deletePhotos } from '../lib/photos';
 import { useStore } from '../lib/store';
+import { Reminders } from './Reminders';
 import { SiteLinks } from './SiteLinks';
 
 /**
@@ -305,6 +306,8 @@ export function BackupSheet({ onClose }: BackupSheetProps) {
         )}
 
         {note && <p className={note.bad ? 'backup__bad' : 'backup__said'}>{note.text}</p>}
+
+        <Reminders />
 
         <SiteLinks />
 

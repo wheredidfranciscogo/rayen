@@ -15,6 +15,7 @@ import { createRoot } from 'react-dom/client';
 
 import '../styles/deck.css';
 import { registerOffline } from '../lib/offline';
+import { ReminderSync } from '../lib/ReminderSync';
 import { StoreProvider } from '../lib/store';
 import { Deck } from './Deck';
 
@@ -25,6 +26,7 @@ if (!host) throw new Error('#root is missing from index.html');
 
 createRoot(host).render(
   <StoreProvider>
+    <ReminderSync />
     <Deck />
   </StoreProvider>,
 );
